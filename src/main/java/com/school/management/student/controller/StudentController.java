@@ -1,13 +1,17 @@
 package com.school.management.student.controller;
 
 import com.school.management.student.dto.CreateStudentRequest;
+import com.school.management.student.dto.StudentDashboardResponse;
 import com.school.management.student.dto.StudentResponse;
+import com.school.management.student.service.StudentDashboardService;
 import com.school.management.student.service.StudentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,6 +22,7 @@ import java.util.List;
 public class StudentController {
 
     private final StudentService studentService;
+    private final StudentDashboardService studentDashboardService;
 
     @PreAuthorize("hasRole('SCHOOL_ADMIN') and @schoolAccess.canAccess(#schoolId)")
     @PostMapping
@@ -38,5 +43,13 @@ public class StudentController {
     @GetMapping("/{id}")
     public ResponseEntity<StudentResponse> get(@PathVariable Long schoolId, @PathVariable Long id) {
         return ResponseEntity.ok(studentService.get(schoolId, id));
+    }
+
+    // "me" = the student who is logged in. The id comes from the token, never from the address.
+    @PreAuthorize("hasRole('STUDENT') and @schoolAccess.canAccess(#schoolId)")
+    @GetMapping("/me/dashboard")
+    public ResponseEntity<StudentDashboardResponse> myDashboard(@PathVariable Long schoolId,
+                                                                @AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok(studentDashboardService.dashboard(schoolId, Long.valueOf(jwt.getSubject())));
     }
 }

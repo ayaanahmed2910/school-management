@@ -29,4 +29,8 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
     // one enrollment, only if it belongs to THIS school
     @EntityGraph(attributePaths = {"student", "student.user", "schoolClass", "academicYear"})
     Optional<Enrollment> findByIdAndSchoolId(Long id, Long schoolId);
+
+    // this student's class in the current year (a student has at most one class per year)
+    @EntityGraph(attributePaths = {"student", "student.user", "schoolClass", "academicYear"})
+    Optional<Enrollment> findBySchoolIdAndStudentIdAndAcademicYearCurrentTrue(Long schoolId, Long studentId);
 }

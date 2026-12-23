@@ -76,7 +76,7 @@ They also run on GitHub on every push to `master` and on every pull request.
 | `SCHOOL_ADMIN` | Manage their own school: setup, people, attendance, exams and fees |
 | `TEACHER` | Mark attendance for the class they are class teacher of, and enter marks for the subjects they teach |
 | `ACCOUNTANT` | Manage fees, bills and payments |
-| `STUDENT` | See their own report card, and basic school information |
+| `STUDENT` | See their own dashboard (class, attendance, exams, bills) and report card, and basic school information |
 
 ## API overview
 

@@ -16,4 +16,8 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
 
     @EntityGraph(attributePaths = "user")
     Optional<Student> findByIdAndSchoolId(Long id, Long schoolId);
+
+    // the profile of a logged-in student
+    @EntityGraph(attributePaths = "user")
+    Optional<Student> findByUserIdAndSchoolId(Long userId, Long schoolId);
 }
