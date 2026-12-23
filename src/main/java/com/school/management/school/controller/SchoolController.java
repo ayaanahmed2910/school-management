@@ -32,20 +32,20 @@ public class SchoolController {
 
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     @GetMapping
-    public List<SchoolResponse> list() {
-        return schoolService.list();
+    public ResponseEntity<List<SchoolResponse>> list() {
+        return ResponseEntity.ok(schoolService.list());
     }
 
     @PreAuthorize("@schoolAccess.canAccess(#schoolId)")   // own school, or Super Admin
     @GetMapping("/{schoolId}")
-    public SchoolResponse get(@PathVariable Long schoolId) {
-        return schoolService.get(schoolId);
+    public ResponseEntity<SchoolResponse> get(@PathVariable Long schoolId) {
+        return ResponseEntity.ok(schoolService.get(schoolId));
     }
 
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     @PutMapping("/{schoolId}")
-    public SchoolResponse update(@PathVariable Long schoolId,
-                                 @Valid @RequestBody SchoolUpdateRequest request) {
-        return schoolService.update(schoolId, request);
+    public ResponseEntity<SchoolResponse> update(@PathVariable Long schoolId,
+                                                 @Valid @RequestBody SchoolUpdateRequest request) {
+        return ResponseEntity.ok(schoolService.update(schoolId, request));
     }
 }

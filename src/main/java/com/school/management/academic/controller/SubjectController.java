@@ -34,27 +34,28 @@ public class SubjectController {
 
     @PreAuthorize("@schoolAccess.canAccess(#schoolId)")
     @GetMapping
-    public List<SubjectResponse> list(@PathVariable Long schoolId) {
-        return subjectService.list(schoolId);
+    public ResponseEntity<List<SubjectResponse>> list(@PathVariable Long schoolId) {
+        return ResponseEntity.ok(subjectService.list(schoolId));
     }
 
     @PreAuthorize("@schoolAccess.canAccess(#schoolId)")
     @GetMapping("/{id}")
-    public SubjectResponse get(@PathVariable Long schoolId, @PathVariable Long id) {
-        return subjectService.get(schoolId, id);
+    public ResponseEntity<SubjectResponse> get(@PathVariable Long schoolId, @PathVariable Long id) {
+        return ResponseEntity.ok(subjectService.get(schoolId, id));
     }
 
     @PreAuthorize("hasRole('SCHOOL_ADMIN') and @schoolAccess.canAccess(#schoolId)")
     @PutMapping("/{id}")
-    public SubjectResponse update(@PathVariable Long schoolId, @PathVariable Long id,
-                                  @Valid @RequestBody SubjectUpdateRequest request) {
-        return subjectService.update(schoolId, id, request);
+    public ResponseEntity<SubjectResponse> update(@PathVariable Long schoolId, @PathVariable Long id,
+                                                  @Valid @RequestBody SubjectUpdateRequest request) {
+        return ResponseEntity.ok(subjectService.update(schoolId, id, request));
     }
 
     @PreAuthorize("hasRole('SCHOOL_ADMIN') and @schoolAccess.canAccess(#schoolId)")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long schoolId, @PathVariable Long id) {
+    public ResponseEntity<Void> delete(@PathVariable Long schoolId, @PathVariable Long id) {
         subjectService.delete(schoolId, id);
+        return ResponseEntity.noContent().build();
     }
 }

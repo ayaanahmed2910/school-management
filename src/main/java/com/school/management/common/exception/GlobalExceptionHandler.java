@@ -1,8 +1,5 @@
-package com.school.management.common;
+package com.school.management.common.exception;
 
-import com.school.management.common.exception.BusinessRuleException;
-import com.school.management.common.exception.DuplicateResourceException;
-import com.school.management.common.exception.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;

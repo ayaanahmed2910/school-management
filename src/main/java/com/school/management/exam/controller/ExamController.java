@@ -6,6 +6,7 @@ import com.school.management.exam.service.ExamService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,20 +22,20 @@ public class ExamController {
     @PreAuthorize("hasRole('SCHOOL_ADMIN') and @schoolAccess.canAccess(#schoolId)")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ExamResponse create(@PathVariable Long schoolId, @Valid @RequestBody ExamRequest request) {
-        return examService.create(schoolId, request);
+    public ResponseEntity<ExamResponse> create(@PathVariable Long schoolId, @Valid @RequestBody ExamRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(examService.create(schoolId, request));
     }
 
     // e.g. GET /api/schools/1/exams?classId=3&yearId=2
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','TEACHER') and @schoolAccess.canAccess(#schoolId)")
     @GetMapping
-    public List<ExamResponse> list(@PathVariable Long schoolId, @RequestParam Long classId, @RequestParam Long yearId) {
-        return examService.list(schoolId, classId, yearId);
+    public ResponseEntity<List<ExamResponse>> list(@PathVariable Long schoolId, @RequestParam Long classId, @RequestParam Long yearId) {
+        return ResponseEntity.ok(examService.list(schoolId, classId, yearId));
     }
 
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','TEACHER') and @schoolAccess.canAccess(#schoolId)")
     @GetMapping("/{examId}")
-    public ExamResponse get(@PathVariable Long schoolId, @PathVariable Long examId) {
-        return examService.get(schoolId, examId);
+    public ResponseEntity<ExamResponse> get(@PathVariable Long schoolId, @PathVariable Long examId) {
+        return ResponseEntity.ok(examService.get(schoolId, examId));
     }
 }

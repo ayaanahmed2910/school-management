@@ -1,4 +1,4 @@
-package com.school.management.user;
+package com.school.management.config;
 
 import com.school.management.user.entity.Role;
 import com.school.management.user.entity.UserAccount;
