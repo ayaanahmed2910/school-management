@@ -100,4 +100,14 @@ class ExamControllerTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].subjects.length()").value(2));
     }
+
+    // if this delete worked, the exam list and the report cards would stop opening
+    @Test
+    void subjectUsedInAnExam_cannotBeDeleted() throws Exception {
+        createExam("Mid-Term", 18).andExpect(status().isCreated());
+
+        mockMvc.perform(delete("/api/schools/{id}/subjects/{sid}", school.getId(), mathsId).with(admin()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Maths is used in an exam, so it cannot be deleted"));
+    }
 }

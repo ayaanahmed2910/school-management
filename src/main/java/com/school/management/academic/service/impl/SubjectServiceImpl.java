@@ -7,8 +7,10 @@ import com.school.management.academic.entity.Subject;
 import com.school.management.academic.mapper.SubjectMapper;
 import com.school.management.academic.repository.SubjectRepository;
 import com.school.management.academic.service.SubjectService;
+import com.school.management.common.exception.BusinessRuleException;
 import com.school.management.common.exception.DuplicateResourceException;
 import com.school.management.common.exception.ResourceNotFoundException;
+import com.school.management.exam.repository.ExamSubjectRepository;
 import com.school.management.school.entity.School;
 import com.school.management.school.repository.SchoolRepository;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +27,7 @@ public class SubjectServiceImpl implements SubjectService {
 
     private final SubjectRepository subjectRepository;
     private final SchoolRepository schoolRepository;
+    private final ExamSubjectRepository examSubjectRepository;
 
     @Override
     @Transactional
@@ -74,7 +77,12 @@ public class SubjectServiceImpl implements SubjectService {
     @Override
     @Transactional
     public void delete(Long schoolId, Long id) {
-        subjectRepository.delete(find(schoolId, id));
+        Subject subject = find(schoolId, id);
+        // old exams and report cards still need the subject's name
+        if (examSubjectRepository.existsBySubjectId(id)) {
+            throw new BusinessRuleException(subject.getName() + " is used in an exam, so it cannot be deleted");
+        }
+        subjectRepository.delete(subject);
     }
 
     private Subject find(Long schoolId, Long id) {
