@@ -1,0 +1,6 @@
+# Automatic tests: a separate database, so real data is never touched
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/school_test
+    username: ${DB_USERNAME:school_user}
+    password: ${DB_PASSWORD:admin}

@@ -1,0 +1,53 @@
+# Production: NO default values. A missing variable = the app will not start (on purpose).
+spring:
+  datasource:
+    url: ${DB_URL}                 # e.g. jdbc:postgresql://db-server:5432/school_prod
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10        # max 10 open database connections
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+app:
+  super-admin:
+    email: ${SUPER_ADMIN_EMAIL}
+    password: ${SUPER_ADMIN_PASSWORD}
+  jwt:
+    secret: ${JWT_SECRET}          # at least 32 random characters
+
+# hide the API documentation in production
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+# only the health check is public; no details (they could help an attacker)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+server:
+  shutdown: graceful               # finish running requests before stopping
+  error:
+    include-stacktrace: never      # never show Java errors to users
+
+logging:
+  file:
+    name: ${LOG_FILE:logs/school-management.log}
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB        # start a new file at 10 MB
+      max-history: 30            # keep 30 days
+      total-size-cap: 1GB        # never more than 1 GB in total
+  level:
+    root: INFO

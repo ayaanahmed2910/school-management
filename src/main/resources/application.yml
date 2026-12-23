@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: school-management
+  profiles:
+    active: dev                    # used when no other profile is chosen
+  jpa:
+    hibernate:
+      ddl-auto: validate           # Hibernate only checks the tables; Flyway creates them
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+
+app:
+  super-admin:
+    email: ${SUPER_ADMIN_EMAIL:admin@school.local}
+    password: ${SUPER_ADMIN_PASSWORD:admin@123}
+  jwt:
+    secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
+    expiry-minutes: 60
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"   # adds [a1b2c3d4] after INFO/ERROR on every line

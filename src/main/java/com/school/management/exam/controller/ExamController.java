@@ -1,0 +1,40 @@
+package com.school.management.exam.controller;
+
+import com.school.management.exam.dto.ExamRequest;
+import com.school.management.exam.dto.ExamResponse;
+import com.school.management.exam.service.ExamService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/schools/{schoolId}/exams")
+@RequiredArgsConstructor
+public class ExamController {
+
+    private final ExamService examService;
+
+    @PreAuthorize("hasRole('SCHOOL_ADMIN') and @schoolAccess.canAccess(#schoolId)")
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public ExamResponse create(@PathVariable Long schoolId, @Valid @RequestBody ExamRequest request) {
+        return examService.create(schoolId, request);
+    }
+
+    // e.g. GET /api/schools/1/exams?classId=3&yearId=2
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','TEACHER') and @schoolAccess.canAccess(#schoolId)")
+    @GetMapping
+    public List<ExamResponse> list(@PathVariable Long schoolId, @RequestParam Long classId, @RequestParam Long yearId) {
+        return examService.list(schoolId, classId, yearId);
+    }
+
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','TEACHER') and @schoolAccess.canAccess(#schoolId)")
+    @GetMapping("/{examId}")
+    public ExamResponse get(@PathVariable Long schoolId, @PathVariable Long examId) {
+        return examService.get(schoolId, examId);
+    }
+}
