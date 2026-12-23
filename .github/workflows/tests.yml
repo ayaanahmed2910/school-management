@@ -1,0 +1,47 @@
+# Runs all the tests on GitHub every time code is pushed
+name: Tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read          # this job only needs to read the code
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:           # an empty database, made fresh for each run and thrown away after
+        image: postgres:17
+        env:
+          POSTGRES_DB: school_test
+          POSTGRES_USER: school_user
+          POSTGRES_PASSWORD: ci-only-password     # not a real secret: this database lives only during the run
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U school_user -d school_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven    # keep downloaded libraries, so the next run is faster
+
+      - name: Run all tests
+        run: sh ./mvnw -B verify
+        env:
+          DB_USERNAME: school_user
+          DB_PASSWORD: ci-only-password
