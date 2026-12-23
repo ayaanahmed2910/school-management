@@ -6,6 +6,7 @@ import com.school.management.school.entity.School;
 import com.school.management.school.repository.SchoolRepository;
 import com.school.management.student.dto.CreateStudentRequest;
 import com.school.management.student.dto.StudentResponse;
+import com.school.management.student.dto.UpdateStudentRequest;
 import com.school.management.student.entity.Student;
 import com.school.management.student.mapper.StudentMapper;
 import com.school.management.student.repository.StudentRepository;
@@ -15,6 +16,7 @@ import com.school.management.user.entity.UserAccount;
 import com.school.management.user.repository.UserAccountRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -76,5 +78,36 @@ public class StudentServiceImpl implements StudentService {
     public StudentResponse get(Long schoolId, Long id) {
         return StudentMapper.toResponse(studentRepository.findByIdAndSchoolId(id, schoolId)
                 .orElseThrow(() -> new ResourceNotFoundException("Student", id)));
+    }
+
+    @Override
+    @Transactional
+    public StudentResponse update(Long schoolId, Long id, UpdateStudentRequest request) {
+        Student student = studentRepository.findByIdAndSchoolId(id, schoolId)
+                .orElseThrow(() -> new ResourceNotFoundException("Student", id));
+        UserAccount user = student.getUser();
+
+        // someone else saved first
+        if (!StudentMapper.version(student).equals(request.version())) {
+            throw new ObjectOptimisticLockingFailureException(Student.class, id);
+        }
+        // check only what changed, or the student would clash with their own old value
+        if (!user.getEmail().equalsIgnoreCase(request.email())
+                && userAccountRepository.existsByEmailIgnoreCase(request.email())) {
+            throw new DuplicateResourceException("Email already in use: " + request.email());
+        }
+        if (!student.getAdmissionNo().equals(request.admissionNo())
+                && studentRepository.existsBySchoolIdAndAdmissionNo(schoolId, request.admissionNo())) {
+            throw new DuplicateResourceException("Admission number already exists: " + request.admissionNo());
+        }
+
+        user.setEmail(request.email().toLowerCase());
+        user.setFullName(request.fullName());
+        student.setAdmissionNo(request.admissionNo());
+        student.setDateOfBirth(request.dateOfBirth());
+        student.setGender(request.gender());
+        student.setGuardianName(request.guardianName());
+        student.setGuardianPhone(request.guardianPhone());
+        return StudentMapper.toResponse(studentRepository.saveAndFlush(student));   // flush: so the new version is in the answer
     }
 }

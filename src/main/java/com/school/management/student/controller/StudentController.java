@@ -3,6 +3,7 @@ package com.school.management.student.controller;
 import com.school.management.student.dto.CreateStudentRequest;
 import com.school.management.student.dto.StudentDashboardResponse;
 import com.school.management.student.dto.StudentResponse;
+import com.school.management.student.dto.UpdateStudentRequest;
 import com.school.management.student.service.StudentDashboardService;
 import com.school.management.student.service.StudentService;
 import jakarta.validation.Valid;
@@ -51,5 +52,12 @@ public class StudentController {
     public ResponseEntity<StudentDashboardResponse> myDashboard(@PathVariable Long schoolId,
                                                                 @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(studentDashboardService.dashboard(schoolId, Long.valueOf(jwt.getSubject())));
+    }
+
+    @PreAuthorize("hasRole('SCHOOL_ADMIN') and @schoolAccess.canAccess(#schoolId)")
+    @PutMapping("/{id}")
+    public ResponseEntity<StudentResponse> update(@PathVariable Long schoolId, @PathVariable Long id,
+                                                  @Valid @RequestBody UpdateStudentRequest request) {
+        return ResponseEntity.ok(studentService.update(schoolId, id, request));
     }
 }

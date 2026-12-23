@@ -2,6 +2,7 @@ package com.school.management.teacher.controller;
 
 import com.school.management.teacher.dto.CreateTeacherRequest;
 import com.school.management.teacher.dto.TeacherResponse;
+import com.school.management.teacher.dto.UpdateTeacherRequest;
 import com.school.management.teacher.service.TeacherService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -37,5 +38,12 @@ public class TeacherController {
     @GetMapping("/{id}")
     public ResponseEntity<TeacherResponse> get(@PathVariable Long schoolId, @PathVariable Long id) {
         return ResponseEntity.ok(teacherService.get(schoolId, id));
+    }
+
+    @PreAuthorize("hasRole('SCHOOL_ADMIN') and @schoolAccess.canAccess(#schoolId)")
+    @PutMapping("/{id}")
+    public ResponseEntity<TeacherResponse> update(@PathVariable Long schoolId, @PathVariable Long id,
+                                                  @Valid @RequestBody UpdateTeacherRequest request) {
+        return ResponseEntity.ok(teacherService.update(schoolId, id, request));
     }
 }
