@@ -63,6 +63,27 @@ class SubjectControllerTest {
 
     }
 
+    // a deleted subject is only hidden, so its code must be free to use again
+    @Test
+    void codeOfDeletedSubject_canBeUsedAgain() throws Exception {
+        String body = "{\"code\":\"SCI\",\"name\":\"Science\"}";
+        String created = mockMvc.perform(post("/api/schools/{id}/subjects", schoolId)
+                        .with(as("SCHOOL_ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Number subjectId = com.jayway.jsonpath.JsonPath.read(created, "$.id");
+
+        mockMvc.perform(delete("/api/schools/{id}/subjects/{sid}", schoolId, subjectId)
+                        .with(as("SCHOOL_ADMIN")))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/schools/{id}/subjects", schoolId)
+                        .with(as("SCHOOL_ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated());
+    }
+
     @Test
     void missingSubject_returns404() throws Exception {
         mockMvc.perform(get("/api/schools/{id}/subjects/{sid}", schoolId, 999999)
