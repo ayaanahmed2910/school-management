@@ -2,17 +2,24 @@
 
 [![Tests](https://github.com/ayaanahmed2910/school-management/actions/workflows/tests.yml/badge.svg)](https://github.com/ayaanahmed2910/school-management/actions/workflows/tests.yml)
 
-A backend (REST API) for running schools: students, teachers, attendance, exams, report cards and fees.
+This is the backend (REST API) of EDUVANTA, an app for running a school. Teachers mark attendance and enter marks,
+the office collects fees, and parents get an email when their child is absent.
 One app can serve many schools, and each school sees only its own data.
+
+The screens are in a separate repo: [eduvanta-frontend](https://github.com/ayaanahmed2910/eduvanta-frontend).
 
 ## Features
 
-- **Schools and login:** five roles, with JWT tokens for login
+- **Login:** with a password or with Google. A refresh token in a secure cookie keeps you logged in
+- **Seven roles:** each one sees only what it needs. Parents see their own children, and teachers see their own classes
 - **Academic setup:** academic years, terms, classes, subjects and grade scales
-- **People:** students, teachers, enrollments, class teachers and subject teachers
+- **People:** students, parents, teachers, enrollments, class teachers and subject teachers
 - **Attendance:** one daily sheet per class, plus a summary with percentages
-- **Exams:** marks entry and report cards with grades
-- **Fees:** price lists, bills per term, payments, reversals and a dues report
+- **Exams:** marks entry and report cards with grades and remarks. Families see the results only after the school publishes them
+- **Fees:** price lists, bills per term, payments, reversals, a dues report and online payment with Razorpay
+- **Emails to parents:** today's attendance, the report card and the fee receipt
+- **PDFs:** report cards and fee receipts to download
+- **Charts:** monthly attendance, exam results and collected fees for the dashboard
 
 ## Tech stack
 
@@ -21,6 +28,8 @@ One app can serve many schools, and each school sees only its own data.
 | Language | Java 21 |
 | Framework | Spring Boot 4 (Web, Data JPA, Security, Validation, Actuator) |
 | Database | PostgreSQL 17, with Flyway for database changes |
+| Email and PDF | Spring Mail with Gmail, and OpenPDF |
+| Online payment | Razorpay |
 | API docs | Swagger UI (springdoc) |
 | Build | Maven (wrapper included, no install needed) |
 | Tests | JUnit and MockMvc, run on GitHub Actions |
@@ -61,7 +70,7 @@ The first Super Admin is created on the first start. Its login comes from `SUPER
 
 ## Online fee payments (Razorpay)
 
-Students can pay their own bills online. Create **test** keys in the Razorpay Dashboard
+Students can pay their own bills online, and parents can pay for their children. Create **test** keys in the Razorpay Dashboard
 (Account & Settings, API Keys) and give them to the app before you start it:
 
 ```powershell
@@ -71,6 +80,33 @@ $env:RAZORPAY_KEY_SECRET = "your-secret"
 
 Without keys everything else works, and "Pay now" says that online payment is not set up.
 Never commit the secret.
+
+## Emails to parents (Gmail)
+
+Turn on 2-Step Verification in your Google account and create an **app password** (16 letters).
+It is not your normal Gmail password.
+
+```powershell
+$env:GMAIL_USERNAME = "your-address@gmail.com"
+$env:GMAIL_APP_PASSWORD = "your-app-password"
+```
+
+While you develop, every email comes to your own Gmail address, so no real parent gets a test message.
+`MAIL_ONLY_TO` changes that address. In production it is empty, and the emails go to the parents.
+
+Emails are first saved in the database and sent a few seconds later. If Gmail is down, the attendance is still saved
+and the app tries the email again. The admin can see every email and its status on the Emails page.
+
+## Login with Google
+
+Create a client of the type **Web application** in Google Cloud. Add `http://localhost` and
+`http://localhost:5173` as authorized JavaScript origins, and set the client ID before you start the app:
+
+```powershell
+$env:GOOGLE_CLIENT_ID = "your-client-id"
+```
+
+Google login works only for people who already have an account in the school. Without a client ID, the button is hidden.
 
 ## Run the tests
 
@@ -87,9 +123,11 @@ They also run on GitHub on every push to `master` and on every pull request.
 |---|---|
 | `SUPER_ADMIN` | Create and update schools, create users, and view any school |
 | `SCHOOL_ADMIN` | Manage their own school: setup, people, attendance, exams and fees |
-| `TEACHER` | Mark attendance for the class they are class teacher of, and enter marks for the subjects they teach |
+| `PRINCIPAL` | See everything in their school, publish or hide exam results, and write remarks |
+| `TEACHER` | See their own classes, mark attendance for the class they are class teacher of, and enter marks for the subjects they teach |
 | `ACCOUNTANT` | Manage fees, bills and payments |
-| `STUDENT` | See their own dashboard (class, attendance, exams, bills) and report card, and basic school information |
+| `STUDENT` | See their own dashboard (class, attendance, exams, bills) and report card, and pay their own bills |
+| `PARENT` | See the same for each of their children, and pay their bills |
 
 ## API overview
 
@@ -97,14 +135,17 @@ Every path below starts with `/api/schools/{schoolId}`, except login and schools
 
 | Area | Path |
 |---|---|
-| Login | `/api/auth/login` |
+| Login | `/api/auth/login`, `/api/auth/google`, `/api/auth/refresh`, `/api/auth/logout` |
 | Schools | `/api/schools` |
 | Users | `/users` |
 | Academic setup | `/academic-years`, `/academic-years/{yearId}/terms`, `/classes`, `/subjects`, `/grade-scales` |
 | People | `/students`, `/teachers`, `/enrollments`, `/class-teachers`, `/teaching-assignments` |
+| Parents | `/students/{studentId}/parents`, `/parents/me/children` |
 | Attendance | `/attendance`, `/attendance/summary` |
-| Exams | `/exams`, `/exams/{examId}/subjects/{examSubjectId}/marks`, `/exams/{examId}/report-cards/{enrollmentId}` |
-| Fees | `/fee-structures`, `/fee-invoices`, `/fee-invoices/dues`, `/payments` |
+| Exams | `/exams`, `/exams/{examId}/subjects/{examSubjectId}/marks`, `/exams/{examId}/report-cards/{enrollmentId}`, `/exams/{examId}/publish` |
+| Fees | `/fee-structures`, `/fee-invoices`, `/fee-invoices/dues`, `/payments`, `/payments/{paymentId}/receipt` |
+| Online payment | `/students/me/payment-orders`, `/parents/me/payment-orders` |
+| Emails and charts | `/emails`, `/analytics` |
 
 ## Code structure
 
@@ -112,9 +153,9 @@ There is one package per feature, and each feature has the same layers inside:
 
 ```
 com.school.management
-├── academic, assignment, attendance, auth, enrollment,
-│   exam, fee, school, student, teacher, user
-├── common      shared code: errors, logging, security checks
+├── academic, analytics, assignment, attendance, auth, email,
+│   enrollment, exam, fee, parent, school, student, teacher, user
+├── common      shared code: errors, logging, security checks, PDF pages
 └── config      security, JWT and Swagger settings
 
 student/                 (example feature)
@@ -141,5 +182,7 @@ Start with `SPRING_PROFILES_ACTIVE=prod`. The app will not start if one of these
 
 `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` (at least 32 random characters),
 `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`
+
+The Razorpay, Gmail and Google settings are optional. Without them, only that feature is off.
 
 Swagger UI is switched off in production. `scripts/backup-db.ps1` makes a database backup on Windows.
