@@ -12,7 +12,7 @@ import java.util.Optional;
 public interface PaymentOrderRepository extends JpaRepository<PaymentOrder, Long> {
 
     // LOCK: if the same order is checked twice at the same moment, the second one waits.
-    // startedBy = only the student who started the payment can use it.
+    // startedBy = only the person who started the payment can use it.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<PaymentOrder> findWithLockByIdAndSchoolIdAndStartedById(Long id, Long schoolId, Long userId);
 

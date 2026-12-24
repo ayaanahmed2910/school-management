@@ -10,9 +10,12 @@ import com.school.management.exam.dto.ReportCardLine;
 import com.school.management.exam.entity.Exam;
 import com.school.management.exam.entity.ExamSubject;
 import com.school.management.exam.entity.Mark;
+import com.school.management.exam.entity.ReportRemark;
 import com.school.management.exam.repository.ExamRepository;
 import com.school.management.exam.repository.MarkRepository;
+import com.school.management.exam.repository.ReportRemarkRepository;
 import com.school.management.exam.service.ReportCardService;
+import com.school.management.parent.repository.ParentStudentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -34,6 +37,8 @@ public class ReportCardServiceImpl implements ReportCardService {
     private final ExamRepository examRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final MarkRepository markRepository;
+    private final ParentStudentRepository parentStudentRepository;
+    private final ReportRemarkRepository reportRemarkRepository;
     private final GradeScaleService gradeScaleService;
 
     @Override
@@ -44,18 +49,40 @@ public class ReportCardServiceImpl implements ReportCardService {
                 .orElseThrow(() -> new ResourceNotFoundException("Enrollment", enrollmentId));
 
         // Rule 1: the student must be in the class + year of this exam
+        checkSameClass(exam, enrollment);
+        // Rule 2: a student may see ONLY their own report card
+        if ("STUDENT".equals(role) && !enrollment.getStudent().getUser().getId().equals(userId)) {
+            throw new AccessDeniedException("Students can only see their own report card");
+        }
+        // Rule 3: a parent may see ONLY the report cards of their children
+        if ("PARENT".equals(role) && !parentStudentRepository
+                .existsByParentIdAndStudentId(userId, enrollment.getStudent().getId())) {
+            throw new AccessDeniedException("Parents can only see the report cards of their children");
+        }
+        // Rule 4: students and parents must wait until the school publishes the results
+        if (("STUDENT".equals(role) || "PARENT".equals(role)) && exam.getPublishedAt() == null) {
+            throw new BusinessRuleException("The results of " + exam.getName() + " are not published yet");
+        }
+        return build(exam, enrollment);
+    }
+
+    @Override
+    public void checkSameClass(Exam exam, Enrollment enrollment) {
         if (!enrollment.getSchoolClass().getId().equals(exam.getSchoolClass().getId())
                 || !enrollment.getAcademicYear().getId().equals(exam.getAcademicYear().getId())) {
             throw new BusinessRuleException("This student is not in " + exam.getSchoolClass().getName()
                     + " for " + exam.getName());
         }
-        // Rule 2: a student may see ONLY their own report card
-        if ("STUDENT".equals(role) && !enrollment.getStudent().getUser().getId().equals(userId)) {
-            throw new AccessDeniedException("Students can only see their own report card");
-        }
+    }
+
+    @Override
+    public ReportCard build(Exam exam, Enrollment enrollment) {
+        Long schoolId = exam.getSchool().getId();
+        String remark = reportRemarkRepository.findByExamIdAndEnrollmentId(exam.getId(), enrollment.getId())
+                .map(ReportRemark::getRemark).filter(text -> !text.isEmpty()).orElse(null);
 
         // paper id -> this student's mark
-        Map<Long, Mark> markByPaper = markRepository.findByEnrollmentIdAndExamSubjectExamId(enrollmentId, examId)
+        Map<Long, Mark> markByPaper = markRepository.findByEnrollmentIdAndExamSubjectExamId(enrollment.getId(), exam.getId())
                 .stream().collect(Collectors.toMap(m -> m.getExamSubject().getId(), Function.identity()));
 
         List<ReportCardLine> lines = new ArrayList<>();
@@ -101,7 +128,7 @@ public class ReportCardServiceImpl implements ReportCardService {
         return new ReportCard(enrollment.getStudent().getUser().getFullName(),
                 enrollment.getStudent().getAdmissionNo(), enrollment.getRollNo(),
                 exam.getSchoolClass().getName(), exam.getAcademicYear().getName(), exam.getName(),
-                lines, totalObtained, totalMax, percent, grade, result);
+                lines, totalObtained, totalMax, percent, grade, result, remark);
     }
 
     // part / whole * 100, rounded to 2 decimals (e.g. 80.00)

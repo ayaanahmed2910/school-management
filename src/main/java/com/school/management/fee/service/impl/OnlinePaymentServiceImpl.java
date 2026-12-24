@@ -16,9 +16,11 @@ import com.school.management.fee.repository.FeeInvoiceRepository;
 import com.school.management.fee.repository.PaymentOrderRepository;
 import com.school.management.fee.repository.PaymentRepository;
 import com.school.management.fee.service.OnlinePaymentService;
+import com.school.management.fee.service.ReceiptService.PaymentSaved;
 import com.school.management.user.repository.UserAccountRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,12 +39,13 @@ public class OnlinePaymentServiceImpl implements OnlinePaymentService {
     private final FeeInvoiceRepository feeInvoiceRepository;
     private final UserAccountRepository userAccountRepository;
     private final RazorpayClient razorpayClient;
+    private final ApplicationEventPublisher events;
 
-    // Step 1: the student clicked "Pay now"
+    // Step 1: the student or the parent clicked "Pay now"
     @Override
     public PaymentOrderResponse start(Long schoolId, Long userId, Long feeInvoiceId) {
         FeeInvoice invoice = feeInvoiceRepository
-                .findByIdAndSchoolIdAndEnrollmentStudentUserId(feeInvoiceId, schoolId, userId)
+                .findBillToPay(feeInvoiceId, schoolId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Invoice", feeInvoiceId));
 
         // An earlier try may be paid already, e.g. the internet stopped before we heard about it
@@ -59,7 +62,7 @@ public class OnlinePaymentServiceImpl implements OnlinePaymentService {
         if (balance.signum() <= 0) {
             throw new BusinessRuleException("This bill is already paid");
         }
-        // Same student, same amount: use the old order again, so one bill can't be paid twice by mistake
+        // Same person, same amount: use the old order again, so one bill can't be paid twice by mistake
         for (PaymentOrder order : open) {
             if (order.getAmount().compareTo(balance) == 0 && order.getStartedBy().getId().equals(userId)) {
                 return toResponse(order);
@@ -140,6 +143,7 @@ public class OnlinePaymentServiceImpl implements OnlinePaymentService {
                 .receivedBy(order.getStartedBy())            // nobody at the office took this money
                 .build());
         order.markPaid(razorpayPaymentId, payment);
+        events.publishEvent(new PaymentSaved(order.getSchool().getId(), payment.getId()));   // the receipt goes to the parents
     }
 
     private BigDecimal balanceOf(FeeInvoice invoice) {

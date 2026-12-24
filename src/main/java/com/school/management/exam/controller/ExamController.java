@@ -27,13 +27,13 @@ public class ExamController {
     }
 
     // e.g. GET /api/schools/1/exams?classId=3&yearId=2
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','TEACHER') and @schoolAccess.canAccess(#schoolId)")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','PRINCIPAL','TEACHER') and @schoolAccess.canAccess(#schoolId) and @teacherAccess.toClass(#classId, #yearId)")
     @GetMapping
     public ResponseEntity<List<ExamResponse>> list(@PathVariable Long schoolId, @RequestParam Long classId, @RequestParam Long yearId) {
         return ResponseEntity.ok(examService.list(schoolId, classId, yearId));
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','TEACHER') and @schoolAccess.canAccess(#schoolId)")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','PRINCIPAL','TEACHER') and @schoolAccess.canAccess(#schoolId) and @teacherAccess.toExam(#examId)")
     @GetMapping("/{examId}")
     public ResponseEntity<ExamResponse> get(@PathVariable Long schoolId, @PathVariable Long examId) {
         return ResponseEntity.ok(examService.get(schoolId, examId));

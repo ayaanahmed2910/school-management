@@ -28,13 +28,13 @@ public class TeacherController {
         return ResponseEntity.status(HttpStatus.CREATED).body(teacherService.create(schoolId, request));
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','TEACHER','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','PRINCIPAL','TEACHER','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
     @GetMapping
     public ResponseEntity<List<TeacherResponse>> list(@PathVariable Long schoolId) {
         return ResponseEntity.ok(teacherService.list(schoolId));
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','TEACHER','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','PRINCIPAL','TEACHER','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
     @GetMapping("/{id}")
     public ResponseEntity<TeacherResponse> get(@PathVariable Long schoolId, @PathVariable Long id) {
         return ResponseEntity.ok(teacherService.get(schoolId, id));

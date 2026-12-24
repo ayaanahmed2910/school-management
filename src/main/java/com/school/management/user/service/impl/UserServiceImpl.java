@@ -44,6 +44,9 @@ public class UserServiceImpl implements UserService {
         if (request.role() == Role.STUDENT || request.role() == Role.TEACHER) {
             throw new BusinessRuleException("Use /students or /teachers to create this role");
         }
+        if (request.role() == Role.PARENT) {         // a parent needs a child
+            throw new BusinessRuleException("Add a parent on the page of their child");
+        }
         if (userAccountRepository.existsByEmailIgnoreCase(request.email())) {
             throw new DuplicateResourceException("Email already in use: " + request.email());
         }

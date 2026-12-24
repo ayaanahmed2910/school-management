@@ -4,9 +4,11 @@ import com.school.management.fee.dto.PaymentRequest;
 import com.school.management.fee.dto.PaymentResponse;
 import com.school.management.fee.dto.ReversalRequest;
 import com.school.management.fee.service.PaymentService;
+import com.school.management.fee.service.ReceiptService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,6 +23,7 @@ import java.util.List;
 public class PaymentController {
 
     private final PaymentService paymentService;
+    private final ReceiptService receiptService;
 
     @PreAuthorize("hasAnyRole('SCHOOL_ADMIN','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
     @PostMapping
@@ -41,9 +44,16 @@ public class PaymentController {
     }
 
     // e.g. GET /api/schools/1/payments?feeInvoiceId=7
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','PRINCIPAL','ACCOUNTANT','STUDENT','PARENT') and @schoolAccess.canAccess(#schoolId) and @feeAccess.toBill(#schoolId, #feeInvoiceId)")
     @GetMapping
     public ResponseEntity<List<PaymentResponse>> history(@PathVariable Long schoolId, @RequestParam Long feeInvoiceId) {
         return ResponseEntity.ok(paymentService.history(schoolId, feeInvoiceId));
+    }
+
+    // the receipt as a PDF file
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','PRINCIPAL','ACCOUNTANT','STUDENT','PARENT') and @schoolAccess.canAccess(#schoolId) and @feeAccess.toPayment(#schoolId, #paymentId)")
+    @GetMapping(value = "/{paymentId}/receipt", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> receipt(@PathVariable Long schoolId, @PathVariable Long paymentId) {
+        return ResponseEntity.ok(receiptService.pdf(schoolId, paymentId));
     }
 }

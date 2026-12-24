@@ -28,7 +28,7 @@ public class EnrollmentController {
     }
 
     // e.g. GET /api/schools/1/enrollments?classId=3&yearId=2
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','TEACHER','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','PRINCIPAL','TEACHER','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId) and @teacherAccess.toClass(#classId, #yearId)")
     @GetMapping
     public ResponseEntity<List<EnrollmentResponse>> roster(@PathVariable Long schoolId,
                                                            @RequestParam Long classId,

@@ -18,6 +18,10 @@ app:
     password: ${SUPER_ADMIN_PASSWORD}
   jwt:
     secret: ${JWT_SECRET}          # at least 32 random characters
+  auth:
+    cookie-secure: true
+  mail:
+    only-to: ${MAIL_ONLY_TO:}      # empty = emails really go to the parents
 
 # hide the API documentation in production
 springdoc:

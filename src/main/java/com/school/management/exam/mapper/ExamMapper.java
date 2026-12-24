@@ -17,6 +17,6 @@ public class ExamMapper {
                 .toList();
         return new ExamResponse(e.getId(), e.getName(), e.getStartDate(),
                 e.getSchoolClass().getId(), e.getSchoolClass().getName(),
-                e.getAcademicYear().getId(), e.getAcademicYear().getName(), subjects);
+                e.getAcademicYear().getId(), e.getAcademicYear().getName(), subjects, e.getPublishedAt());
     }
 }

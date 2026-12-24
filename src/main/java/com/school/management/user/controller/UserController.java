@@ -31,7 +31,7 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.CREATED).body(userService.create(schoolId, request, isSuperAdmin));
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN') and @schoolAccess.canAccess(#schoolId)")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','PRINCIPAL') and @schoolAccess.canAccess(#schoolId)")
     @GetMapping
     public ResponseEntity<List<UserResponse>> list(@PathVariable Long schoolId) {
         return ResponseEntity.ok(userService.list(schoolId));

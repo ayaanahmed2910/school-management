@@ -15,6 +15,9 @@ import com.school.management.exam.entity.ExamSubject;
 import com.school.management.exam.entity.Mark;
 import com.school.management.exam.repository.ExamRepository;
 import com.school.management.exam.repository.MarkRepository;
+import com.school.management.parent.entity.ParentStudent;
+import com.school.management.parent.entity.Relation;
+import com.school.management.parent.repository.ParentStudentRepository;
 import com.school.management.school.entity.School;
 import com.school.management.school.repository.SchoolRepository;
 import com.school.management.student.entity.Gender;
@@ -36,6 +39,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -55,6 +59,7 @@ class ReportCardControllerTest {
     @Autowired SubjectRepository subjectRepository;
     @Autowired GradeScaleRepository gradeScaleRepository;
     @Autowired UserAccountRepository userAccountRepository;
+    @Autowired ParentStudentRepository parentStudentRepository;
     @Autowired StudentRepository studentRepository;
     @Autowired EnrollmentRepository enrollmentRepository;
     @Autowired ExamRepository examRepository;
@@ -86,6 +91,7 @@ class ReportCardControllerTest {
                 .name("Mid-Term").startDate(LocalDate.of(2026, 9, 15)).build();
         exam.addSubject(maths, new BigDecimal("100"), new BigDecimal("35"));
         exam.addSubject(english, new BigDecimal("100"), new BigDecimal("35"));
+        exam.setPublishedAt(Instant.now());          // students and parents see only published results
         examRepository.save(exam);
         mathsPaper = exam.getSubjects().get(0);
         englishPaper = exam.getSubjects().get(1);
@@ -157,5 +163,16 @@ class ReportCardControllerTest {
         UserAccount otherStudent = userAccountRepository.save(UserAccount.builder().school(school)
                 .email("bilal@test.com").passwordHash("x").fullName("Bilal").role(Role.STUDENT).build());
         getCard(as("STUDENT", otherStudent.getId())).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void parentSeesTheCardOfTheirChild_butNotOfOthers() throws Exception {
+        UserAccount parent = userAccountRepository.save(UserAccount.builder().school(school)
+                .email("sara@test.com").passwordHash("x").fullName("Sara").role(Role.PARENT).build());
+        getCard(as("PARENT", parent.getId())).andExpect(status().isForbidden());      // not linked
+
+        parentStudentRepository.save(ParentStudent.builder().school(school).parent(parent)
+                .student(enrollment.getStudent()).relation(Relation.MOTHER).build());
+        getCard(as("PARENT", parent.getId())).andExpect(status().isOk());
     }
 }

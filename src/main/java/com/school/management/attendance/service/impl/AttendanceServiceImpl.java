@@ -13,6 +13,7 @@ import com.school.management.attendance.entity.Attendance;
 import com.school.management.attendance.entity.AttendanceStatus;
 import com.school.management.attendance.mapper.AttendanceMapper;
 import com.school.management.attendance.repository.AttendanceRepository;
+import com.school.management.attendance.service.AttendanceEmails;
 import com.school.management.attendance.service.AttendanceService;
 import com.school.management.common.exception.BusinessRuleException;
 import com.school.management.common.exception.ResourceNotFoundException;
@@ -28,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -44,6 +46,7 @@ public class AttendanceServiceImpl implements AttendanceService {
     private final SchoolClassRepository schoolClassRepository;
     private final AcademicYearRepository academicYearRepository;
     private final UserAccountRepository userAccountRepository;
+    private final AttendanceEmails attendanceEmails;
 
     @Override
     @Transactional
@@ -81,6 +84,7 @@ public class AttendanceServiceImpl implements AttendanceService {
 
         UserAccount markedBy = userAccountRepository.getReferenceById(userId);
 
+        Map<Attendance, AttendanceStatus> changed = new LinkedHashMap<>();   // row -> its status before (null = new)
         for (AttendanceSheetRequest.Entry entry : request.entries()) {
             // Rule 3: the student must be in THIS class this year
             Enrollment enrollment = roster.get(entry.enrollmentId());
@@ -94,11 +98,17 @@ public class AttendanceServiceImpl implements AttendanceService {
                         .school(enrollment.getSchool()).enrollment(enrollment)
                         .attendanceDate(date).status(entry.status()).markedBy(markedBy).build());
                 existing.put(enrollment.getId(), row);
+                changed.put(row, null);
             } else {                                 // already marked: UPDATE
+                if (row.getStatus() != entry.status()) {
+                    changed.putIfAbsent(row, row.getStatus());
+                }
                 row.setStatus(entry.status());
                 row.setMarkedBy(markedBy);
             }
         }
+        attendanceRepository.flush();                // now every row has its new version number
+        changed.forEach(attendanceEmails::tell);     // emails to the parents, sent in the background
         return sheet(schoolId, schoolClass.getId(), year.getId(), date);
     }
 

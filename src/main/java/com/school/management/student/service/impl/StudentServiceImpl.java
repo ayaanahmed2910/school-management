@@ -1,5 +1,6 @@
 package com.school.management.student.service.impl;
 
+import com.school.management.assignment.service.TeacherAccess;
 import com.school.management.common.exception.DuplicateResourceException;
 import com.school.management.common.exception.ResourceNotFoundException;
 import com.school.management.school.entity.School;
@@ -31,6 +32,7 @@ public class StudentServiceImpl implements StudentService {
     private final UserAccountRepository userAccountRepository;
     private final SchoolRepository schoolRepository;
     private final PasswordEncoder passwordEncoder;
+    private final TeacherAccess teacherAccess;
 
     @Override
     @Transactional   // ALL or NOTHING: account + profile together
@@ -69,7 +71,11 @@ public class StudentServiceImpl implements StudentService {
 
     @Override
     public List<StudentResponse> list(Long schoolId) {
-        return studentRepository.findBySchoolIdOrderByAdmissionNoAsc(schoolId).stream()
+        // a teacher gets only the students of their own classes
+        List<Student> students = teacherAccess.ownClassIds(schoolId)
+                .map(classIds -> studentRepository.findInClassesThisYear(schoolId, classIds))
+                .orElseGet(() -> studentRepository.findBySchoolIdOrderByAdmissionNoAsc(schoolId));
+        return students.stream()
                 .map(StudentMapper::toResponse)
                 .toList();
     }

@@ -28,7 +28,7 @@ public class FeeStructureController {
     }
 
     // e.g. GET /api/schools/1/fee-structures?classId=3&yearId=2
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','PRINCIPAL','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
     @GetMapping
     public ResponseEntity<List<FeeStructureResponse>> list(@PathVariable Long schoolId,
                                                            @RequestParam Long classId, @RequestParam Long yearId) {

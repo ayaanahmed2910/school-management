@@ -5,6 +5,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
 import java.util.Optional;
@@ -23,8 +24,14 @@ public interface FeeInvoiceRepository extends JpaRepository<FeeInvoice, Long> {
     List<FeeInvoice> findBySchoolIdAndTermIdAndEnrollmentSchoolClassIdOrderByEnrollmentRollNoAscFeeTypeAsc(
             Long schoolId, Long termId, Long schoolClassId);
 
-    // a bill, but only if it belongs to the student who is logged in
-    Optional<FeeInvoice> findByIdAndSchoolIdAndEnrollmentStudentUserId(Long id, Long schoolId, Long userId);
+    // a bill, but only if the logged-in user is this student, or a parent of this student
+    @Query("""
+            select i from FeeInvoice i join i.enrollment.student s
+            where i.id = :id and i.school.id = :schoolId
+              and (s.user.id = :userId
+                   or exists (select 1 from ParentStudent link where link.student = s and link.parent.id = :userId))
+            """)
+    Optional<FeeInvoice> findBillToPay(Long id, Long schoolId, Long userId);
 
     // "SELECT ... FOR UPDATE": other cashiers wait until we finish
     @Lock(LockModeType.PESSIMISTIC_WRITE)

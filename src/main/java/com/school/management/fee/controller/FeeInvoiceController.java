@@ -28,14 +28,14 @@ public class FeeInvoiceController {
     }
 
     // e.g. GET /api/schools/1/fee-invoices?enrollmentId=12
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','PRINCIPAL','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
     @GetMapping
     public ResponseEntity<List<FeeInvoiceResponse>> forStudent(@PathVariable Long schoolId, @RequestParam Long enrollmentId) {
         return ResponseEntity.ok(feeInvoiceService.forStudent(schoolId, enrollmentId));
     }
 
     // e.g. GET /api/schools/1/fee-invoices/dues?termId=2&classId=3
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','PRINCIPAL','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
     @GetMapping("/dues")
     public ResponseEntity<List<FeeInvoiceResponse>> dues(@PathVariable Long schoolId,
                                                          @RequestParam Long termId, @RequestParam Long classId) {

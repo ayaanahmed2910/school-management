@@ -10,6 +10,7 @@ import lombok.*;
 import org.hibernate.annotations.SQLRestriction;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,6 +40,10 @@ public class Exam extends BaseEntity {
 
     @Column(name = "start_date", nullable = false)
     private LocalDate startDate;
+
+    // null = students and parents can not see the results yet
+    @Column(name = "published_at")
+    private Instant publishedAt;
 
     // the children: saving the exam also saves these (cascade)
     @OneToMany(mappedBy = "exam", cascade = CascadeType.ALL, orphanRemoval = true)

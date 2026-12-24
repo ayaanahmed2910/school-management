@@ -27,7 +27,7 @@ public class AssignmentController {
     }
 
     // e.g. GET /api/schools/1/class-teachers?yearId=2
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','TEACHER','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','PRINCIPAL','TEACHER','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
     @GetMapping("/class-teachers")
     public ResponseEntity<List<ClassTeacherResponse>> classTeachers(@PathVariable Long schoolId,
                                                                     @RequestParam Long yearId) {
@@ -43,7 +43,7 @@ public class AssignmentController {
     }
 
     // e.g. GET /api/schools/1/teaching-assignments?classId=3&yearId=2
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','TEACHER','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','PRINCIPAL','TEACHER','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
     @GetMapping("/teaching-assignments")
     public ResponseEntity<List<TeachingAssignmentResponse>> teachingAssignments(@PathVariable Long schoolId,
                                                                                 @RequestParam Long classId,

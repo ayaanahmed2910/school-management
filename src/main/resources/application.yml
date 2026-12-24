@@ -10,6 +10,19 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  mail:                              # Gmail; empty username = no emails are sent
+    host: smtp.gmail.com
+    port: 587
+    username: ${GMAIL_USERNAME:}
+    password: ${GMAIL_APP_PASSWORD:}   # an "app password" of 16 letters, not the normal password
+    properties:
+      mail.smtp:
+        auth: true
+        starttls.enable: true
+        starttls.required: true
+        connectiontimeout: 10000
+        timeout: 10000
+        writetimeout: 10000
 
 server:
   port: 8080
@@ -25,6 +38,19 @@ app:
     base-url: https://api.razorpay.com
     key-id: ${RAZORPAY_KEY_ID:}
     key-secret: ${RAZORPAY_KEY_SECRET:}
+  auth:
+    cookie-secure: false             # true when the website uses https (see application-prod.yml)
+  google:                            # "Sign in with Google"; empty client id = no Google button
+    client-id: ${GOOGLE_CLIENT_ID:}
+    keys-url: https://www.googleapis.com/oauth2/v3/certs
+  mail:
+    only-to: ${MAIL_ONLY_TO:${GMAIL_USERNAME:}}   # testing: every email goes to this address, not to the parents
+    send-every-ms: 10000
+
+management:
+  health:
+    mail:
+      enabled: false                 # the app is healthy even when Gmail is not set up
 
 logging:
   pattern:

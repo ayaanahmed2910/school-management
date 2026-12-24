@@ -35,7 +35,7 @@ public class AttendanceController {
     }
 
     // e.g. GET /api/schools/1/attendance?classId=3&yearId=2&date=2026-12-21
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','TEACHER') and @schoolAccess.canAccess(#schoolId)")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','PRINCIPAL','TEACHER') and @schoolAccess.canAccess(#schoolId) and @teacherAccess.toClass(#classId, #yearId)")
     @GetMapping
     public ResponseEntity<List<AttendanceRow>> sheet(@PathVariable Long schoolId,
                                                      @RequestParam Long classId,
@@ -46,7 +46,7 @@ public class AttendanceController {
 
     // e.g. GET /api/schools/1/attendance/summary?classId=3&yearId=2
     //      (optional: &from=2026-12-01&to=2026-12-31)
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','TEACHER') and @schoolAccess.canAccess(#schoolId)")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','PRINCIPAL','TEACHER') and @schoolAccess.canAccess(#schoolId) and @teacherAccess.toClass(#classId, #yearId)")
     @GetMapping("/summary")
     public ResponseEntity<List<AttendanceSummaryRow>> summary(@PathVariable Long schoolId,
                                                               @RequestParam Long classId,

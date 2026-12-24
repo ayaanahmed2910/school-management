@@ -13,8 +13,10 @@ import com.school.management.fee.mapper.PaymentMapper;
 import com.school.management.fee.repository.FeeInvoiceRepository;
 import com.school.management.fee.repository.PaymentRepository;
 import com.school.management.fee.service.PaymentService;
+import com.school.management.fee.service.ReceiptService.PaymentSaved;
 import com.school.management.user.repository.UserAccountRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +32,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentRepository paymentRepository;
     private final FeeInvoiceRepository feeInvoiceRepository;
     private final UserAccountRepository userAccountRepository;
+    private final ApplicationEventPublisher events;
 
     @Override
     @Transactional
@@ -58,6 +61,8 @@ public class PaymentServiceImpl implements PaymentService {
                 .method(request.method()).reference(request.reference())
                 .receivedBy(userAccountRepository.getReferenceById(userId))
                 .build());
+        events.publishEvent(new PaymentSaved(schoolId, saved.getId()));      // the receipt goes to the parents
+
         return PaymentMapper.toResponse(saved);
     }
 

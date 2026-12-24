@@ -34,13 +34,13 @@ public class StudentController {
     }
 
     // staff only: students must not see other students' guardian phone numbers
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','TEACHER','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','PRINCIPAL','TEACHER','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
     @GetMapping
     public ResponseEntity<List<StudentResponse>> list(@PathVariable Long schoolId) {
         return ResponseEntity.ok(studentService.list(schoolId));
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','TEACHER','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId)")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','PRINCIPAL','TEACHER','ACCOUNTANT') and @schoolAccess.canAccess(#schoolId) and @teacherAccess.toStudent(#schoolId, #id)")
     @GetMapping("/{id}")
     public ResponseEntity<StudentResponse> get(@PathVariable Long schoolId, @PathVariable Long id) {
         return ResponseEntity.ok(studentService.get(schoolId, id));

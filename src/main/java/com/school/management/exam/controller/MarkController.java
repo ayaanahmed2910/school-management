@@ -31,7 +31,7 @@ public class MarkController {
                 Long.valueOf(jwt.getSubject()), jwt.getClaimAsString("role"), request));
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','TEACHER') and @schoolAccess.canAccess(#schoolId)")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SCHOOL_ADMIN','PRINCIPAL','TEACHER') and @schoolAccess.canAccess(#schoolId) and @teacherAccess.toExam(#examId)")
     @GetMapping
     public ResponseEntity<List<MarkRow>> marks(@PathVariable Long schoolId, @PathVariable Long examId,
                                                @PathVariable Long examSubjectId) {

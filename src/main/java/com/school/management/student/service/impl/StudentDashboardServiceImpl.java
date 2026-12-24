@@ -8,6 +8,8 @@ import com.school.management.enrollment.mapper.EnrollmentMapper;
 import com.school.management.enrollment.repository.EnrollmentRepository;
 import com.school.management.exam.service.ExamService;
 import com.school.management.fee.service.FeeInvoiceService;
+import com.school.management.parent.entity.ParentStudent;
+import com.school.management.parent.repository.ParentStudentRepository;
 import com.school.management.student.dto.StudentDashboardResponse;
 import com.school.management.student.entity.Student;
 import com.school.management.student.repository.StudentRepository;
@@ -25,6 +27,7 @@ import java.util.List;
 public class StudentDashboardServiceImpl implements StudentDashboardService {
 
     private final StudentRepository studentRepository;
+    private final ParentStudentRepository parentStudentRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final AttendanceService attendanceService;
     private final ExamService examService;
@@ -34,6 +37,19 @@ public class StudentDashboardServiceImpl implements StudentDashboardService {
     public StudentDashboardResponse dashboard(Long schoolId, Long userId) {
         Student student = studentRepository.findByUserIdAndSchoolId(userId, schoolId)
                 .orElseThrow(() -> new ResourceNotFoundException("Student with user", userId));
+        return dashboardOf(schoolId, student);
+    }
+
+    @Override
+    public StudentDashboardResponse childDashboard(Long schoolId, Long parentUserId, Long studentId) {
+        // no link = not their child: answer 404, as if the student did not exist
+        Student child = parentStudentRepository.findBySchoolIdAndParentIdAndStudentId(schoolId, parentUserId, studentId)
+                .map(ParentStudent::getStudent)
+                .orElseThrow(() -> new ResourceNotFoundException("Student", studentId));
+        return dashboardOf(schoolId, child);
+    }
+
+    private StudentDashboardResponse dashboardOf(Long schoolId, Student student) {
         String fullName = student.getUser().getFullName();
 
         Enrollment enrollment = enrollmentRepository

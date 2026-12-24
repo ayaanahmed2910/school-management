@@ -14,6 +14,9 @@ import com.school.management.fee.entity.Payment;
 import com.school.management.fee.entity.PaymentMethod;
 import com.school.management.fee.repository.FeeInvoiceRepository;
 import com.school.management.fee.repository.PaymentRepository;
+import com.school.management.parent.entity.ParentStudent;
+import com.school.management.parent.entity.Relation;
+import com.school.management.parent.repository.ParentStudentRepository;
 import com.school.management.school.entity.School;
 import com.school.management.school.repository.SchoolRepository;
 import com.school.management.student.entity.Gender;
@@ -113,6 +116,7 @@ class StudentPaymentControllerTest {
     @Autowired AcademicYearRepository academicYearRepository;
     @Autowired TermRepository termRepository;
     @Autowired UserAccountRepository userAccountRepository;
+    @Autowired ParentStudentRepository parentStudentRepository;
     @Autowired StudentRepository studentRepository;
     @Autowired EnrollmentRepository enrollmentRepository;
     @Autowired FeeInvoiceRepository feeInvoiceRepository;
@@ -295,6 +299,31 @@ class StudentPaymentControllerTest {
         long orderId = startedOrderId();
         start(bilal).andExpect(status().isNotFound());
         refresh(bilal, orderId).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void parentPaysTheBillOfTheirChild_butNotOfOthers() throws Exception {
+        UserAccount sara = userAccountRepository.save(UserAccount.builder().school(school)
+                .email("sara@online.com").passwordHash("x").fullName("Sara").role(Role.PARENT).build());
+        String body = "{\"feeInvoiceId\":%d}".formatted(bill.getId());
+        callAsParent(sara, "", body).andExpect(status().isNotFound());                // not linked
+
+        parentStudentRepository.save(ParentStudent.builder().school(school).parent(sara)
+                .student(bill.getEnrollment().getStudent()).relation(Relation.MOTHER).build());
+        String answer = callAsParent(sara, "", body).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        payments = payment("pay_1", "captured", 500000, "order_1");
+        callAsParent(sara, "/" + JsonPath.read(answer, "$.id") + "/verify",
+                "{\"razorpayPaymentId\":\"pay_1\",\"razorpaySignature\":\"%s\"}".formatted(sign("order_1|pay_1")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PAID"));
+        assertPaid("5000");
+    }
+
+    ResultActions callAsParent(UserAccount parent, String path, String body) throws Exception {
+        return mockMvc.perform(post("/api/schools/{id}/parents/me/payment-orders" + path, school.getId())
+                .with(jwt().jwt(t -> t.subject(parent.getId().toString()).claim("role", "PARENT").claim("schoolId", school.getId()))
+                        .authorities(new SimpleGrantedAuthority("ROLE_PARENT")))
+                .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     @Test
