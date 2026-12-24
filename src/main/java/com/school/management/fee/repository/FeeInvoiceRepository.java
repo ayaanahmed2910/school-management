@@ -23,6 +23,9 @@ public interface FeeInvoiceRepository extends JpaRepository<FeeInvoice, Long> {
     List<FeeInvoice> findBySchoolIdAndTermIdAndEnrollmentSchoolClassIdOrderByEnrollmentRollNoAscFeeTypeAsc(
             Long schoolId, Long termId, Long schoolClassId);
 
+    // a bill, but only if it belongs to the student who is logged in
+    Optional<FeeInvoice> findByIdAndSchoolIdAndEnrollmentStudentUserId(Long id, Long schoolId, Long userId);
+
     // "SELECT ... FOR UPDATE": other cashiers wait until we finish
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<FeeInvoice> findWithLockByIdAndSchoolId(Long id, Long schoolId);

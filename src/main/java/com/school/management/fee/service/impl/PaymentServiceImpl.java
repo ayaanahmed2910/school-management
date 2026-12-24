@@ -8,6 +8,7 @@ import com.school.management.fee.dto.PaymentResponse;
 import com.school.management.fee.dto.ReversalRequest;
 import com.school.management.fee.entity.FeeInvoice;
 import com.school.management.fee.entity.Payment;
+import com.school.management.fee.entity.PaymentMethod;
 import com.school.management.fee.mapper.PaymentMapper;
 import com.school.management.fee.repository.FeeInvoiceRepository;
 import com.school.management.fee.repository.PaymentRepository;
@@ -33,6 +34,10 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public PaymentResponse record(Long schoolId, Long userId, PaymentRequest request) {
+        // online payments are saved only after Razorpay confirms them
+        if (request.method() == PaymentMethod.RAZORPAY) {
+            throw new BusinessRuleException("Razorpay payments are saved automatically");
+        }
         // LOCK the bill: a second cashier waits here until we are done
         FeeInvoice invoice = feeInvoiceRepository.findWithLockByIdAndSchoolId(request.feeInvoiceId(), schoolId)
                 .orElseThrow(() -> new ResourceNotFoundException("Invoice", request.feeInvoiceId()));

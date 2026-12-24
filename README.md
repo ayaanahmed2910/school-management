@@ -59,6 +59,19 @@ Log in with `POST /api/auth/login`, copy the token, click **Authorize** and past
 The first Super Admin is created on the first start. Its login comes from `SUPER_ADMIN_EMAIL` and
 `SUPER_ADMIN_PASSWORD`; the defaults for development are in `application.yml`.
 
+## Online fee payments (Razorpay)
+
+Students can pay their own bills online. Create **test** keys in the Razorpay Dashboard
+(Account & Settings, API Keys) and give them to the app before you start it:
+
+```powershell
+$env:RAZORPAY_KEY_ID = "rzp_test_..."
+$env:RAZORPAY_KEY_SECRET = "your-secret"
+```
+
+Without keys everything else works, and "Pay now" says that online payment is not set up.
+Never commit the secret.
+
 ## Run the tests
 
 ```powershell

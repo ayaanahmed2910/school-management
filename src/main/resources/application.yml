@@ -21,6 +21,10 @@ app:
   jwt:
     secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
     expiry-minutes: 60
+  razorpay:                          # online fee payments; empty keys = online payment is switched off
+    base-url: https://api.razorpay.com
+    key-id: ${RAZORPAY_KEY_ID:}
+    key-secret: ${RAZORPAY_KEY_SECRET:}
 
 logging:
   pattern:

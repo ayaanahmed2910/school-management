@@ -43,7 +43,8 @@ public class SchoolClassServiceImpl implements SchoolClassService {
 
     @Override
     public List<SchoolClassResponse> list(Long schoolId) {
-        return schoolClassRepository.findBySchoolIdOrderByDisplayOrderAsc(schoolId).stream()
+        return schoolClassRepository.findBySchoolIdOrderByDisplayOrderAsc(schoolId)
+                .stream()
                 .map(SchoolClassMapper::toResponse)
                 .toList();
     }

@@ -51,6 +51,12 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
     }
 
+    // 502: Razorpay did not answer, or refused our request
+    @ExceptionHandler(PaymentGatewayException.class)
+    public ProblemDetail handlePaymentGateway(PaymentGatewayException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, ex.getMessage());
+    }
+
     // 400: a business rule was broken (e.g. end date before start date)
     @ExceptionHandler(BusinessRuleException.class)
     public ProblemDetail handleBusinessRule(BusinessRuleException ex) {
